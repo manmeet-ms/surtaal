@@ -1,5 +1,4 @@
 "use client";
-
 import React, { useState } from "react";
 import { useSpotify, LIKED_SONGS_ID } from "@/lib/contexts/SpotifyContext";
 import { Button } from "@/components/ui/button";
@@ -23,27 +22,29 @@ import {
   AlertDialogTitle, 
   AlertDialogTrigger 
 } from "@/components/ui/alert-dialog";
-
 interface BulkActionBarProps {
   selectedTrackUris: Set<string>;
   setSelectedTrackUris: React.Dispatch<React.SetStateAction<Set<string>>>;
   sourcePlaylistId: string;
 }
-
 export function BulkActionBar({ 
   selectedTrackUris, 
   setSelectedTrackUris,
   sourcePlaylistId 
 }: BulkActionBarProps) {
-  const { sdk, playlists, refreshPlaylists } = useSpotify();
+  const { sdk, playlists, updateTrackIndex } = useSpotify();
   const [targetPlaylistId, setTargetPlaylistId] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState(false);
-
   const selectedCount = selectedTrackUris.size;
   if (selectedCount === 0) return null;
-
   const uris = Array.from(selectedTrackUris);
-
+  
+  // Helper to extract track ID from URI (spotify:track:id)
+  const getTrackIdFromUri = (uri: string) => {
+    const parts = uri.split(':');
+    return parts.length === 3 ? parts[2] : '';
+  };
+  
   const chunkArray = <T,>(array: T[], size: number): T[][] => {
     const chunked: T[][] = [];
     for (let i = 0; i < array.length; i += size) {
@@ -51,22 +52,24 @@ export function BulkActionBar({
     }
     return chunked;
   };
-
   const handleCopy = async () => {
     if (!sdk || !targetPlaylistId) return;
     setIsProcessing(true);
     try {
-      const chunks = chunkArray(uris, 100);
+      // Liked tracks API accepts max 50 IDs, playlist API accepts max 100 URIs
+      const chunks = chunkArray(uris, targetPlaylistId === LIKED_SONGS_ID ? 50 : 100);
       for (const chunk of chunks) {
         if (targetPlaylistId === LIKED_SONGS_ID) {
-          const ids = chunk.map(uri => uri.split(':').pop() || "");
+          const ids = chunk.map(getTrackIdFromUri).filter(id => id !== '');
           await sdk.currentUser.tracks.saveTracks(ids);
         } else {
           await sdk.playlists.addItemsToPlaylist(targetPlaylistId, chunk);
         }
       }
+      // Update index optimistically - no refetch needed
+      updateTrackIndex(uris, targetPlaylistId, 'add');
       toast.success(`Copied ${selectedCount} tracks to ${playlists.find(p => p.id === targetPlaylistId)?.name}`);
-      await refreshPlaylists();
+      
       setSelectedTrackUris(new Set());
     } catch (error) {
       console.error("Bulk Copy failed:", error);
@@ -75,15 +78,15 @@ export function BulkActionBar({
       setIsProcessing(false);
     }
   };
-
   const handleRemove = async () => {
     if (!sdk) return;
     setIsProcessing(true);
     try {
-      const chunks = chunkArray(uris, 100);
+      // Liked tracks API accepts max 50 IDs, playlist API accepts max 100 URIs
+      const chunks = chunkArray(uris, sourcePlaylistId === LIKED_SONGS_ID ? 50 : 100);
       for (const chunk of chunks) {
         if (sourcePlaylistId === LIKED_SONGS_ID) {
-          const ids = chunk.map(uri => uri.split(':').pop() || "");
+          const ids = chunk.map(getTrackIdFromUri).filter(id => id !== '');
           await sdk.currentUser.tracks.removeSavedTracks(ids);
         } else {
           await sdk.playlists.removeItemsFromPlaylist(sourcePlaylistId, {
@@ -91,8 +94,10 @@ export function BulkActionBar({
           });
         }
       }
+      // Update index optimistically - no refetch needed
+      updateTrackIndex(uris, sourcePlaylistId, 'remove');
       toast.success(`Removed ${selectedCount} tracks from current playlist`);
-      await refreshPlaylists();
+      
       setSelectedTrackUris(new Set());
     } catch (error) {
       console.error("Bulk Remove failed:", error);
@@ -101,26 +106,26 @@ export function BulkActionBar({
       setIsProcessing(false);
     }
   };
-
   const handleMove = async () => {
     if (!sdk || !targetPlaylistId) return;
     setIsProcessing(true);
     try {
       // Step A: Copy to target
-      const chunks = chunkArray(uris, 100);
-      for (const chunk of chunks) {
+      // Liked tracks API accepts max 50 IDs, playlist API accepts max 100 URIs
+      const addChunks = chunkArray(uris, targetPlaylistId === LIKED_SONGS_ID ? 50 : 100);
+      for (const chunk of addChunks) {
         if (targetPlaylistId === LIKED_SONGS_ID) {
-          const ids = chunk.map(uri => uri.split(':').pop() || "");
+          const ids = chunk.map(getTrackIdFromUri).filter(id => id !== '');
           await sdk.currentUser.tracks.saveTracks(ids);
         } else {
           await sdk.playlists.addItemsToPlaylist(targetPlaylistId, chunk);
         }
       }
-
       // Step B: Remove from source
-      for (const chunk of chunks) {
+      const removeChunks = chunkArray(uris, sourcePlaylistId === LIKED_SONGS_ID ? 50 : 100);
+      for (const chunk of removeChunks) {
         if (sourcePlaylistId === LIKED_SONGS_ID) {
-          const ids = chunk.map(uri => uri.split(':').pop() || "");
+          const ids = chunk.map(getTrackIdFromUri).filter(id => id !== '');
           await sdk.currentUser.tracks.removeSavedTracks(ids);
         } else {
           await sdk.playlists.removeItemsFromPlaylist(sourcePlaylistId, {
@@ -128,9 +133,11 @@ export function BulkActionBar({
           });
         }
       }
-
+      // Update index optimistically - no refetch needed
+      updateTrackIndex(uris, targetPlaylistId, 'add');
+      updateTrackIndex(uris, sourcePlaylistId, 'remove');
       toast.success(`Moved ${selectedCount} tracks to ${playlists.find(p => p.id === targetPlaylistId)?.name}`);
-      await refreshPlaylists();
+      
       setSelectedTrackUris(new Set());
     } catch (error) {
       console.error("Bulk Move failed:", error);
@@ -139,7 +146,6 @@ export function BulkActionBar({
       setIsProcessing(false);
     }
   };
-
   return (
     <div className="bg-green-600 px-6 py-3 flex items-center justify-between sticky top-0 z-20 shadow-lg animate-in slide-in-from-top duration-300">
       <div className="flex items-center gap-4">
@@ -156,7 +162,6 @@ export function BulkActionBar({
           <span className="text-[10px] text-green-100/80">Performing bulk operations...</span>
         </div>
       </div>
-
       <div className="flex items-center gap-3">
         <Select value={targetPlaylistId} onValueChange={(val) => setTargetPlaylistId(val || "")}>
           <SelectTrigger className="w-[200px] h-9 bg-green-700 border-none text-white focus:ring-0">
@@ -172,7 +177,6 @@ export function BulkActionBar({
             ))}
           </SelectContent>
         </Select>
-
         <div className="flex items-center gap-2">
           <Button 
             variant="ghost" 
@@ -184,7 +188,6 @@ export function BulkActionBar({
             {isProcessing ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
             Copy
           </Button>
-
           <Button 
             variant="ghost" 
             size="sm" 
@@ -195,7 +198,6 @@ export function BulkActionBar({
             {isProcessing ? <Loader2 size={16} className="animate-spin" /> : <MoveHorizontal size={16} />}
             Move
           </Button>
-
           <AlertDialog>
             <AlertDialogTrigger>
               <Button 

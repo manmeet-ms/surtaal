@@ -1,5 +1,4 @@
 "use client";
-
 import React, { useState } from "react";
 import { useSpotify, LIKED_SONGS_ID } from "@/lib/contexts/SpotifyContext";
 import { Track } from "@spotify/web-api-ts-sdk";
@@ -7,15 +6,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Plus, Minus, Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-
 interface CrossReferencePanelProps {
   activeTrack: Track | null;
 }
-
 export function CrossReferencePanel({ activeTrack }: CrossReferencePanelProps) {
-  const { sdk, playlists, trackIndex, isIndexing, refreshPlaylists } = useSpotify();
+  const { sdk, playlists, trackIndex, isIndexing, updateTrackIndex } = useSpotify();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
-
   if (!activeTrack) {
     return (
       <aside className="w-80 border-l border-zinc-800 flex flex-col bg-black p-6 items-center justify-center text-center">
@@ -29,12 +25,10 @@ export function CrossReferencePanel({ activeTrack }: CrossReferencePanelProps) {
       </aside>
     );
   }
-
   const inPlaylistsIds = trackIndex.get(activeTrack.uri) || new Set();
   
   const inPlaylists = playlists.filter(p => inPlaylistsIds.has(p.id));
   const notInPlaylists = playlists.filter(p => !inPlaylistsIds.has(p.id));
-
   const handleAdd = async (playlistId: string) => {
     if (!sdk) return;
     setIsProcessing(playlistId);
@@ -44,8 +38,10 @@ export function CrossReferencePanel({ activeTrack }: CrossReferencePanelProps) {
       } else {
         await sdk.playlists.addItemsToPlaylist(playlistId, [activeTrack.uri]);
       }
+      // Update index optimistically
+      updateTrackIndex([activeTrack.uri], playlistId, 'add');
       toast.success(`Added "${activeTrack.name}" to playlist`);
-      await refreshPlaylists();
+       
     } catch (error) {
       console.error("Failed to add track:", error);
       toast.error("Failed to add track to playlist");
@@ -53,8 +49,9 @@ export function CrossReferencePanel({ activeTrack }: CrossReferencePanelProps) {
       setIsProcessing(null);
     }
   };
-
   const handleRemove = async (playlistId: string) => {
+    console.log(activeTrack);
+    
     if (!sdk) return;
     setIsProcessing(playlistId);
     try {
@@ -65,16 +62,17 @@ export function CrossReferencePanel({ activeTrack }: CrossReferencePanelProps) {
           tracks: [{ uri: activeTrack.uri }]
         });
       }
+      // Update index optimistically
+      updateTrackIndex([activeTrack.uri], playlistId, 'remove');
       toast.success(`Removed "${activeTrack.name}" from playlist`);
-      await refreshPlaylists();
+      
     } catch (error) {
-      console.error("Failed to remove track:", error);
-      toast.error("Failed to remove track from playlist");
+      console.error("Failed to remove track:", activeTrack.id, error);
+      toast.error(`Failed to remove track from playlist ${error}`);
     } finally {
       setIsProcessing(null);
     }
   };
-
   return (
     <aside className="w-80 border-l border-zinc-800 flex flex-col bg-black">
       <div className="p-4 border-b border-zinc-800">
@@ -87,7 +85,6 @@ export function CrossReferencePanel({ activeTrack }: CrossReferencePanelProps) {
           </div>
         )}
       </div>
-
       <ScrollArea className="flex-1">
         <div className="p-4 space-y-6">
           {/* Also In Section */}
@@ -114,7 +111,6 @@ export function CrossReferencePanel({ activeTrack }: CrossReferencePanelProps) {
               )}
             </div>
           </div>
-
           {/* Not In Section */}
           <div>
             <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-3">Add to Playlists</h4>

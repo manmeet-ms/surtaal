@@ -15,6 +15,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
+import { Loader2 } from "lucide-react";
 
 interface TrackListProps {
   playlistId: string;
@@ -31,7 +32,7 @@ export function TrackList({
   selectedTrackUris, 
   setSelectedTrackUris 
 }: TrackListProps) {
-  const { sdk } = useSpotify();
+  const { sdk, getPlaylistNamesForTrack } = useSpotify();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const lastSelectedIndexRef = useRef<number | null>(null);
@@ -132,7 +133,7 @@ export function TrackList({
       setSelectedTrackUris(new Set());
     }
   };
-
+const {isIndexing} = useSpotify()
   if (isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center">
@@ -158,14 +159,15 @@ export function TrackList({
               </TableHead>
               <TableHead className="w-12">#</TableHead>
               <TableHead>Title</TableHead>
-              <TableHead>Album</TableHead>
-              <TableHead className="w-24 text-right">Duration</TableHead>
+              {/* <TableHead>Playlists</TableHead> */}
+              {/* <TableHead>Album</TableHead>
+              <TableHead className="w-24 text-right">Duration</TableHead> */}
             </TableRow>
           </TableHeader>
         </Table>
       </div>
 
-      <ScrollArea className="flex-1">
+      <ScrollArea className="flex-1 h-screen">
         <Table>
           <TableBody>
             {tracks.map((track, index) => {
@@ -190,7 +192,8 @@ export function TrackList({
                   }}
                 >
                   <TableCell className="w-12 text-center">
-                    <Checkbox 
+                    <Checkbox   className='rounded-full'
+                    //  checkbox size
                       checked={isSelected}
                       onCheckedChange={() => handleSelectTrack(track, index, false)}
                       onClick={(e) => {
@@ -225,15 +228,62 @@ export function TrackList({
                         <span className="truncate text-xs text-zinc-400 group-hover:text-zinc-300">
                           {track.artists.map(a => a.name).join(", ")}
                         </span>
+                        {/* Playlist badges */}
+                        
+                        {isIndexing ?  <div className="mt-2 flex items-center gap-2 text-[10px] text-zinc-400">
+            <Loader2 size={10} className="animate-spin" />
+            Getting playlists info...
+          </div> :(() => {
+                          const playlistNames = getPlaylistNamesForTrack(track.uri);
+                          if (playlistNames.length === 0) return null;
+                          return (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {playlistNames.slice(0, 3).map((name, i) => (
+                                <span 
+                                  key={i} 
+                                  className="text-[9px] bg-zinc-800 text-zinc-400 rounded px-1.5 py-0.5 truncate max-w-[80px]"
+                                  title={name}
+                                >
+                                  {name}
+                                </span>
+                              ))}
+                              {playlistNames.length > 3 && (
+                                <span className="text-[9px] text-zinc-500">+{playlistNames.length - 3}</span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-zinc-400 text-sm truncate max-w-[200px]">
+                  {/* <TableCell className="text-left" >
+                     {(() => {
+                          const playlistNames = getPlaylistNamesForTrack(track.uri);
+                          if (playlistNames.length === 0) return null;
+                          return (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {playlistNames.slice(0, 3).map((name, i) => (
+                                <span 
+                                  key={i} 
+                                  className="text-[9px] bg-zinc-800 text-zinc-400 rounded px-1.5 py-0.5 truncate max-w-[80px]"
+                                  title={name}
+                                >
+                                  {name}
+                                </span>
+                              ))}
+                              {playlistNames.length > 3 && (
+                                <span className="text-[9px] text-zinc-500">+{playlistNames.length - 3}</span>
+                              )}
+                            </div>
+                          );
+                        })()}
+                  </TableCell> */}
+                  {/* <TableCell className="text-zinc-400 text-sm truncate max-w-[200px]">
                     {track.album.name}
                   </TableCell>
                   <TableCell className="w-24 text-right text-zinc-400 text-xs font-mono">
                     {durationMin}:{durationSec}
-                  </TableCell>
+                  </TableCell> */}
                 </TableRow>
               );
             })}
