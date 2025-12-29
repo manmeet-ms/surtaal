@@ -158,10 +158,10 @@ const {isIndexing} = useSpotify()
                 />
               </TableHead>
               <TableHead className="w-12">#</TableHead>
-              <TableHead>Title</TableHead>
+              <TableHead className="w-1/2" >Title</TableHead>
               {/* <TableHead>Playlists</TableHead> */}
-              {/* <TableHead>Album</TableHead>
-              <TableHead className="w-24 text-right">Duration</TableHead> */}
+              <TableHead className="w-1/2 text-left" >Album</TableHead>
+              <TableHead className="w-24 text-right">Duration</TableHead>
             </TableRow>
           </TableHeader>
         </Table>
@@ -206,7 +206,7 @@ const {isIndexing} = useSpotify()
                     />
                   </TableCell>
                   <TableCell className="w-12 text-zinc-500 font-mono text-xs">{index + 1}</TableCell>
-                  <TableCell>
+                  <TableCell className="w-1/2">
                     <div className="flex items-center gap-3">
                       {track.album.images[0] && (
                         <div className="relative w-10 h-10 rounded overflow-hidden shrink-0">
@@ -241,7 +241,7 @@ const {isIndexing} = useSpotify()
                               {playlistNames.slice(0, 3).map((name, i) => (
                                 <span 
                                   key={i} 
-                                  className="text-[9px] bg-zinc-800 text-zinc-400 rounded px-1.5 py-0.5 truncate max-w-[80px]"
+                                  className="text-[9px] bg-zinc-800 text-zinc-400 rounded px-1.5 py-0.5 "
                                   title={name}
                                 >
                                   {name}
@@ -278,12 +278,12 @@ const {isIndexing} = useSpotify()
                           );
                         })()}
                   </TableCell> */}
-                  {/* <TableCell className="text-zinc-400 text-sm truncate max-w-[200px]">
+                  <TableCell className="w-1/2 text-left text-zinc-400 text-sm truncate max-w-[200px]">
                     {track.album.name}
                   </TableCell>
                   <TableCell className="w-24 text-right text-zinc-400 text-xs font-mono">
                     {durationMin}:{durationSec}
-                  </TableCell> */}
+                  </TableCell>
                 </TableRow>
               );
             })}

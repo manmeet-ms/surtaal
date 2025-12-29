@@ -4,7 +4,8 @@ Here is the evaluation, followed by the curated name lists and the refined philo
 
 For a **Spotify Playlist Sorter & Manager**, the most suitable name is:
 
-#### **Winner: Saaj (ਸਾਜ਼)**
+#### **Winner: Saaj
+ (ਸਾਜ਼)**
 
 **Why?**
 
