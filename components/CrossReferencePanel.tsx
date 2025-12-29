@@ -56,7 +56,23 @@ export function CrossReferencePanel({ activeTrack }: CrossReferencePanelProps) {
     setIsProcessing(playlistId);
     try {
       if (playlistId === LIKED_SONGS_ID) {
-        await sdk.currentUser.tracks.removeSavedTracks([activeTrack.id]);
+        // Use raw fetch for removing saved tracks to ensure body is sent correctly
+        // SDK removeSavedTracks seems to have issues with DELETE body
+        const token = await sdk.getAccessToken();
+        if (!token) throw new Error("No access token");
+        
+        const response = await fetch("https://api.spotify.com/v1/me/tracks", {
+          method: "DELETE",
+          headers: {
+            "Authorization": `Bearer ${token.access_token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ ids: [activeTrack.id] })
+        });
+        
+        if (!response.ok) {
+          throw new Error(`Failed to remove from Liked Songs: ${response.status} ${response.statusText}`);
+        }
       } else {
         await sdk.playlists.removeItemsFromPlaylist(playlistId, {
           tracks: [{ uri: activeTrack.uri }]
@@ -85,7 +101,7 @@ export function CrossReferencePanel({ activeTrack }: CrossReferencePanelProps) {
           </div>
         )}
       </div>
-      <ScrollArea className="flex-1">
+      <ScrollArea className="flex-1 h-screen">
         <div className="p-4 space-y-6">
           {/* Also In Section */}
           <div>

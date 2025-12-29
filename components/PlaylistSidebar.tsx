@@ -55,7 +55,7 @@ export function PlaylistSidebar({ selectedPlaylistId, onSelectPlaylist }: Playli
         </div>
       </div>
 
-      <ScrollArea className="flex-1">
+      <ScrollArea className="flex-1 h-screen">
         <div className="px-2 pb-4 space-y-1">
           {filteredPlaylists.map((playlist) => {
             const isActive = playlist.id === selectedPlaylistId;

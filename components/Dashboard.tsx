@@ -19,11 +19,11 @@ export function Dashboard() {
       {/* Header */}
       <header className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-black z-10">
         <div className="flex items-center gap-4">
-          <h2 className="text-xl font-bold tracking-tight">Spotify Playlist Manager</h2>
+          <h2 className="text-xl font-bold tracking-tight">Surtaal</h2>
         </div>
         <div className="flex items-center gap-4">
           <span className="text-sm text-zinc-400">Logged in as {user?.display_name}</span>
-          <button 
+          <button
             onClick={logout}
             className="text-sm font-medium text-zinc-400 hover:text-white transition-colors"
           >
@@ -34,15 +34,15 @@ export function Dashboard() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar */}
-        <PlaylistSidebar 
-          selectedPlaylistId={selectedPlaylistId} 
-          onSelectPlaylist={setSelectedPlaylistId} 
+        <PlaylistSidebar
+          selectedPlaylistId={selectedPlaylistId}
+          onSelectPlaylist={setSelectedPlaylistId}
         />
 
         {/* Main Content */}
         <main className="flex-1 flex flex-col min-w-0 bg-[#121212] overflow-hidden relative">
           {/* Bulk Action Bar - Sticky/Floating */}
-          <BulkActionBar 
+          <BulkActionBar
             selectedTrackUris={selectedTrackUris}
             setSelectedTrackUris={setSelectedTrackUris}
             sourcePlaylistId={selectedPlaylistId}
@@ -50,7 +50,7 @@ export function Dashboard() {
 
           <div className="flex-1 flex overflow-hidden">
             <div className="flex-1 flex flex-col min-w-0">
-              <TrackList 
+              <TrackList
                 playlistId={selectedPlaylistId}
                 activeTrack={activeTrack}
                 setActiveTrack={setActiveTrack}
@@ -60,7 +60,7 @@ export function Dashboard() {
             </div>
 
             {/* Right Panel */}
-            <CrossReferencePanel 
+            <CrossReferencePanel
               activeTrack={activeTrack}
             />
           </div>

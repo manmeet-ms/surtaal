@@ -7,8 +7,8 @@ import { Toaster } from "@/components/ui/sonner";
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "Spotify Playlist Manager",
-  description: "Bulk organize and manage your Spotify playlists",
+  title: "Surtaal",
+  description: "Raula Rappa Sorted - Bulk organize and manage your Spotify playlists",
 };
 
 export default function RootLayout({

@@ -87,7 +87,24 @@ export function BulkActionBar({
       for (const chunk of chunks) {
         if (sourcePlaylistId === LIKED_SONGS_ID) {
           const ids = chunk.map(getTrackIdFromUri).filter(id => id !== '');
-          await sdk.currentUser.tracks.removeSavedTracks(ids);
+          if (ids.length > 0) {
+            const token = await sdk.getAccessToken();
+            if (!token) throw new Error("No access token");
+            
+            const response = await fetch("https://api.spotify.com/v1/me/tracks", {
+              method: "DELETE",
+              headers: {
+                "Authorization": `Bearer ${token.access_token}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ ids })
+            });
+
+            if (!response.ok) {
+              const errorBody = await response.text();
+              throw new Error(`Failed to remove from Liked Songs: ${response.status} ${errorBody}`);
+            }
+          }
         } else {
           await sdk.playlists.removeItemsFromPlaylist(sourcePlaylistId, {
             tracks: chunk.map(uri => ({ uri }))
@@ -126,7 +143,24 @@ export function BulkActionBar({
       for (const chunk of removeChunks) {
         if (sourcePlaylistId === LIKED_SONGS_ID) {
           const ids = chunk.map(getTrackIdFromUri).filter(id => id !== '');
-          await sdk.currentUser.tracks.removeSavedTracks(ids);
+          if (ids.length > 0) {
+            const token = await sdk.getAccessToken();
+            if (!token) throw new Error("No access token");
+            
+            const response = await fetch("https://api.spotify.com/v1/me/tracks", {
+              method: "DELETE",
+              headers: {
+                "Authorization": `Bearer ${token.access_token}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ ids })
+            });
+
+            if (!response.ok) {
+              const errorBody = await response.text();
+              throw new Error(`Failed to remove from Liked Songs: ${response.status} ${errorBody}`);
+            }
+          }
         } else {
           await sdk.playlists.removeItemsFromPlaylist(sourcePlaylistId, {
             tracks: chunk.map(uri => ({ uri }))
